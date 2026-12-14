@@ -1,0 +1,208 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:data="using:Avalonia.Data.Converters"
+        xmlns:chrome="using:Avalonia.Controls.Chrome"
+        xmlns:lang="using:OvpnId.Localization"
+        xmlns:settings="using:OvpnId.Settings"
+        x:Class="OvpnId.MainWindow"
+        x:Name="Root"
+        Title="OvpnId"
+        Icon="avares://OvpnId/Assets/AppIcon.ico"
+        Width="480"
+        Height="420"
+        MinWidth="480"
+        MinHeight="420"
+        TransparencyLevelHint="Mica"
+        Background="Transparent"
+        CanMinimize="False"
+        CanMaximize="False"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="-1"
+        chrome:WindowDrawnDecorations.TitleBarDecorations="Title,CloseButton"
+        WindowStartupLocation="CenterScreen">
+	<Window.Styles>
+		<Style Selector="TextBlock.field-label">
+			<Setter Property="Opacity" Value="0.65" />
+			<Setter Property="FontSize" Value="12" />
+		</Style>
+		<Style Selector="Ellipse.status-dot">
+			<Setter Property="Fill" Value="#6B7280" />
+			<Setter Property="Transitions">
+				<Transitions>
+					<BrushTransition Property="Fill" Duration="0:0:0.25" />
+				</Transitions>
+			</Setter>
+		</Style>
+		<Style Selector="Ellipse.status-dot.connecting">
+			<Setter Property="Fill" Value="#D97706" />
+			<Style.Animations>
+				<Animation Duration="0:0:1.2"
+                           IterationCount="Infinite"
+                           PlaybackDirection="Alternate"
+                           Easing="SineEaseInOut">
+					<KeyFrame Cue="0%">
+						<Setter Property="Opacity" Value="1" />
+						<Setter Property="ScaleTransform.ScaleX" Value="1" />
+						<Setter Property="ScaleTransform.ScaleY" Value="1" />
+					</KeyFrame>
+					<KeyFrame Cue="100%">
+						<Setter Property="Opacity" Value="0.35" />
+						<Setter Property="ScaleTransform.ScaleX" Value="0.75" />
+						<Setter Property="ScaleTransform.ScaleY" Value="0.75" />
+					</KeyFrame>
+				</Animation>
+			</Style.Animations>
+		</Style>
+		<Style Selector="Ellipse.status-dot.connected">
+			<Setter Property="Fill" Value="#16A34A" />
+		</Style>
+		<Style Selector="Ellipse.status-dot.error">
+			<Setter Property="Fill" Value="#DC2626" />
+		</Style>
+		<Style Selector="Button.action-btn">
+			<Setter Property="Content" Value="{x:Static lang:Strings.Connect}" />
+			<Setter Property="Cursor" Value="Hand" />
+			<Setter Property="MinWidth" Value="132" />
+			<Setter Property="Padding" Value="16,8" />
+			<Setter Property="HorizontalContentAlignment" Value="Center" />
+		</Style>
+		<Style Selector="Button.action-btn.connecting">
+			<Setter Property="Content" Value="{x:Static lang:Strings.Cancel}" />
+		</Style>
+		<Style Selector="Button.action-btn.connected">
+			<Setter Property="Content" Value="{x:Static lang:Strings.Disconnect}" />
+		</Style>
+	</Window.Styles>
+	<Grid RowDefinitions="Auto,*">
+		<Grid x:Name="TitleBar"
+              Grid.Row="0"
+              Height="32"
+              ColumnDefinitions="*,Auto"
+              Background="Transparent"
+              chrome:WindowDecorationProperties.ElementRole="TitleBar">
+			<Button Grid.Column="1"
+                    Width="36"
+                    Height="32"
+                    Padding="0"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Content="☰"
+                    chrome:WindowDecorationProperties.ElementRole="User"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"
+                    ToolTip.Tip="{x:Static lang:Strings.Menu}">
+				<Button.Flyout>
+					<MenuFlyout Placement="BottomEdgeAlignedRight">
+						<MenuItem Header="{x:Static lang:Strings.Exit}" Click="OnExitClick" />
+					</MenuFlyout>
+				</Button.Flyout>
+			</Button>
+		</Grid>
+		<DockPanel x:Name="RootPanel" Grid.Row="1" Margin="24">
+				<Button x:Name="HideButton"
+						Classes="ghost"
+						DockPanel.Dock="Bottom"
+						Content="{x:Static lang:Strings.Hide}"
+						HorizontalAlignment="Right"
+						Margin="0,16,0,0"
+						Click="OnHideClick" />
+				<StackPanel x:Name="HeaderPanel" DockPanel.Dock="Top">
+					<StackPanel Spacing="8">
+						<TextBlock Classes="field-label" Text="{x:Static lang:Strings.OpenVpnProfile}" />
+						<ComboBox x:Name="ConnectionBox"
+								  HorizontalAlignment="Stretch"
+								  SelectionChanged="OnConnectionChanged">
+							<ComboBox.IsEnabled>
+								<MultiBinding Converter="{x:Static data:BoolConverters.And}">
+									<Binding Path="!IsConnecting" ElementName="Root" />
+									<Binding Path="!IsConnected" ElementName="Root" />
+								</MultiBinding>
+							</ComboBox.IsEnabled>
+							<ComboBox.ItemTemplate>
+								<DataTemplate x:DataType="settings:VpnConnection">
+									<TextBlock Text="{Binding Profile}" />
+								</DataTemplate>
+							</ComboBox.ItemTemplate>
+						</ComboBox>
+					</StackPanel>
+					<StackPanel Spacing="8" Margin="0,24,0,0">
+						<TextBlock Classes="field-label" Text="{x:Static lang:Strings.KeePassEntry}" />
+						<Border MinHeight="32"
+								Padding="12,6"
+								CornerRadius="4"
+								BorderThickness="1"
+								BorderBrush="#40888888"
+								Background="#14888888">
+							<TextBlock x:Name="EntryPathText"
+									   VerticalAlignment="Center"
+									   TextWrapping="Wrap" />
+						</Border>
+					</StackPanel>
+					<Grid ColumnDefinitions="*,Auto" Margin="0,24,0,0">
+						<StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+							<TextBlock Classes="field-label" Text="{x:Static lang:Strings.Status}" VerticalAlignment="Center" />
+							<Ellipse x:Name="StatusDot"
+									 Classes="status-dot"
+									 Width="8"
+									 Height="8"
+									 VerticalAlignment="Center"
+									 RenderTransformOrigin="50%,50%">
+								<Ellipse.RenderTransform>
+									<ScaleTransform />
+								</Ellipse.RenderTransform>
+							</Ellipse>
+							<TextBlock x:Name="StatusText"
+									   FontWeight="SemiBold"
+									   VerticalAlignment="Center"
+									   Text="{x:Static lang:Strings.Disconnected}" />
+						</StackPanel>
+						<Button x:Name="ConnectButton"
+								Classes="action-btn"
+								Classes.accent="{Binding IsIdle, ElementName=Root}"
+								Classes.connecting="{Binding IsConnecting, ElementName=Root}"
+								Classes.connected="{Binding IsConnected, ElementName=Root}"
+								Grid.Column="1"
+								Margin="12,0,0,0"
+								VerticalAlignment="Center"
+								Click="OnConnectClick">
+							<Button.IsEnabled>
+								<MultiBinding Converter="{x:Static data:BoolConverters.Or}">
+									<Binding Path="HasProfile" ElementName="Root" />
+									<Binding Path="IsConnecting" ElementName="Root" />
+									<Binding Path="IsConnected" ElementName="Root" />
+								</MultiBinding>
+							</Button.IsEnabled>
+						</Button>
+					</Grid>
+					<Border Height="1" Background="#40888888" Margin="0,24,0,16" />
+					<Border Background="Transparent"
+							Cursor="Hand"
+							HorizontalAlignment="Left"
+							PointerPressed="OnJournalClick">
+						<StackPanel Orientation="Horizontal" Spacing="6">
+							<TextBlock x:Name="JournalChevron" Text="▾" VerticalAlignment="Center" />
+							<TextBlock Text="{x:Static lang:Strings.Journal}" VerticalAlignment="Center" />
+						</StackPanel>
+					</Border>
+				</StackPanel>
+				<TextBox x:Name="LogBox"
+						 Margin="0,8,0,0"
+						 IsReadOnly="True"
+						 CaretBrush="Transparent"
+						 AcceptsReturn="True"
+						 TextWrapping="NoWrap"
+						 FontFamily="Consolas"
+						 FontSize="12"
+						 ScrollViewer.AllowAutoHide="False"
+						 ScrollViewer.HorizontalScrollBarVisibility="Auto"
+						 ScrollViewer.VerticalScrollBarVisibility="Auto">
+					<TextBox.ContextFlyout>
+						<MenuFlyout>
+							<MenuItem Header="{x:Static lang:Strings.Copy}" Click="OnCopyLogClick" />
+							<MenuItem Header="{x:Static lang:Strings.SelectAll}" Click="OnSelectAllLogClick" />
+						</MenuFlyout>
+					</TextBox.ContextFlyout>
+				</TextBox>
+			</DockPanel>
+	</Grid>
+</Window>
